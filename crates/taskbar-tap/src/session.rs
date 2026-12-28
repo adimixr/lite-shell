@@ -119,6 +119,13 @@ unsafe fn run(diagnostics: IXamlDiagnostics) -> Result<()> {
     }
 }
 
+/// The taskbar is never transparent by itself. If it is, another build of this
+/// DLL has not restored it yet, and taking over its 0 would keep it that way
+/// for good.
+fn original(opacity: f64) -> f64 {
+    if opacity > 0.0 { opacity } else { 1.0 }
+}
+
 struct Owned(HANDLE);
 
 impl Drop for Owned {
@@ -206,7 +213,7 @@ impl Callback {
         }
         let object = self.object(handle)?;
         let element: IUIElement = object.cast()?;
-        let original = element.Opacity()?;
+        let original = original(element.Opacity()?);
         let dispatcher = object.cast::<IDependencyObject>()?.Dispatcher()?;
 
         // Register this thread before changing anything on it. `restore` runs

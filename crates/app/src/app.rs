@@ -49,6 +49,9 @@ const SCREENS_MS: u32 = 500;
 const RELEASE_AFTER: Duration = Duration::from_secs(30);
 /// A new Explorer needs a moment before its taskbar can be changed.
 const TASKBAR_RETRY_MS: u32 = 3000;
+/// Explorer is creating the button of our window when we start. Attaching at the
+/// same time may have crashed it once.
+const TASKBAR_START_MS: u32 = 1500;
 const TASKBAR_ATTEMPTS: u32 = 4;
 /// If Explorer ends this soon after a change, we assume that we caused it.
 const SUSPICIOUS: Duration = Duration::from_secs(30);
@@ -215,13 +218,13 @@ pub fn run(data_dir: PathBuf, show_window: bool) -> Result<()> {
             log::write("settings not loaded, using defaults");
             app.set_problem(Topic::General, Some(format!("{problem} Defaults are in use.")));
         }
-        if autostart::is_enabled() {
-            let _ = autostart::set(true); // may have been written by an older version
+        if autostart::exists() {
+            let _ = autostart::set(true); // may belong to another version or folder
         }
         if app.problems[Topic::General as usize].is_none() {
             app.apply_start_menu();
         }
-        app.apply_all();
+        app.start_all();
         APP.set(Some(app));
         // Reports the current state at once, so the app must exist by now.
         Conditions::watch(hwnd);
@@ -257,10 +260,13 @@ impl App {
         unsafe { SetTimer(Some(self.hwnd), id, ms, None) };
     }
 
-    fn apply_all(&mut self) {
+    fn start_all(&mut self) {
         self.apply_notch();
         self.apply_wallpaper();
-        self.apply_taskbar(TASKBAR_ATTEMPTS);
+        if self.config.taskbar.style != TaskbarStyle::Normal {
+            self.attempts_left = TASKBAR_ATTEMPTS;
+            self.start_timer(TIMER_TASKBAR, TASKBAR_START_MS);
+        }
     }
 
     // ---- settings

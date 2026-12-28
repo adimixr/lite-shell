@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- Fixed: the taskbar could stay transparent after two different versions had styled it at the same time.
+- The taskbar is styled 1.5 seconds after the start, no longer while Explorer is busy with the new window. Explorer once crashed at that moment. The cause is not known for certain.
+- *Start with Windows* follows when a new version is started from another folder.
+
 ## 0.2.0
 
 - A window with all settings replaces the icon and menu in the notification area. It works with the keyboard and screen readers, and follows light, dark and high contrast mode.

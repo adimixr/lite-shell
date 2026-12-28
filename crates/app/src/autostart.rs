@@ -14,6 +14,15 @@ fn program() -> Option<String> {
 
 /// Only true for this copy of the program.
 pub fn is_enabled() -> bool {
+    value().zip(program()).is_some_and(|(value, program)| value.starts_with(&program))
+}
+
+/// Also true if it starts another copy.
+pub fn exists() -> bool {
+    value().is_some()
+}
+
+fn value() -> Option<String> {
     let mut buffer = [0u16; 1024];
     let mut size = size_of_val(&buffer) as u32;
     let read = unsafe {
@@ -28,8 +37,7 @@ pub fn is_enabled() -> bool {
         )
     };
     let length = (size as usize / 2).saturating_sub(1).min(buffer.len());
-    let value = String::from_utf16_lossy(&buffer[..length]);
-    read.is_ok() && program().is_some_and(|program| value.starts_with(&program))
+    read.is_ok().then(|| String::from_utf16_lossy(&buffer[..length]))
 }
 
 pub fn set(enabled: bool) -> Result<()> {

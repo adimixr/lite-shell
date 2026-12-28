@@ -88,6 +88,7 @@ You should know that:
 - It is off until you turn it on, and nothing else depends on it.
 - Some antivirus programs distrust any program that loads code into Explorer.
 - It cannot run together with TranslucentTB, Windhawk taskbar mods or similar tools.
+- Explorer crashed once during testing, just after the style was applied, and restarted by itself. About 1,800 further attempts did not repeat it, so the cause is unknown.
 - A Windows update can break it. If Explorer restarts right after the style is applied, lite-shell turns the style off by itself.
 
 ## Known limits
