@@ -23,7 +23,7 @@ use windows::core::{Error, HSTRING, PCWSTR, Result, w};
 use crate::conditions::Conditions;
 use crate::config::{Config, Glass, NotchMode, TaskbarStyle};
 use crate::monitors::{Monitor, monitors, taskbars};
-use crate::{autostart, log, shortcut, taskbar, ui};
+use crate::{autostart, lockscreen, log, shortcut, taskbar, ui};
 
 pub const CLASS: PCWSTR =
     if cfg!(feature = "test-instance") { w!("LiteShellAppTest") } else { w!("LiteShellApp") };
@@ -68,6 +68,7 @@ enum Mail {
     /// The number identifies the wallpaper.
     Wallpaper(u32, Notice),
     Taskbar(Result<taskbar::Session>),
+    LockScreen(Result<()>),
 }
 
 #[derive(Clone)]
@@ -137,6 +138,10 @@ struct App {
     blocked: bool,
     next_id: u32,
 
+    /// Only while it is needed.
+    lock_screen: Option<lockscreen::Worker>,
+    lock_screen_problem: Option<String>,
+
     notch: Option<Notch>,
     backdrop: Rc<Cell<Option<Backdrop>>>,
 
@@ -204,6 +209,8 @@ pub fn run(data_dir: PathBuf, show_window: bool) -> Result<()> {
             origin: (0, 0),
             blocked: false,
             next_id: 0,
+            lock_screen: None,
+            lock_screen_problem: None,
             notch: None,
             backdrop: Rc::default(),
             explorer: taskbar::explorer_process(),
@@ -263,6 +270,7 @@ impl App {
     fn start_all(&mut self) {
         self.apply_notch();
         self.apply_wallpaper();
+        self.apply_lock_screen();
         if self.config.taskbar.style != TaskbarStyle::Normal {
             self.attempts_left = TASKBAR_ATTEMPTS;
             self.start_timer(TIMER_TASKBAR, TASKBAR_START_MS);
@@ -336,6 +344,7 @@ impl App {
         }
         self.blocked = false;
         self.apply_wallpaper();
+        self.apply_lock_screen();
         self.retry_failed();
         // Two attempts: the previous style may still be on its way out.
         self.apply_taskbar(2);
@@ -380,6 +389,32 @@ impl App {
         self.source = source;
         self.update_glass();
         self.update_pause();
+    }
+
+    fn apply_lock_screen(&mut self) {
+        let wanted =
+            self.config.wallpaper.file.clone().filter(|_| self.config.wallpaper.lock_screen);
+        if self.lock_screen.is_none() {
+            if wanted.is_none() && !lockscreen::is_ours(&self.data_dir) {
+                return;
+            }
+            let mailbox = self.mailbox.clone();
+            self.lock_screen =
+                Some(lockscreen::Worker::start(self.data_dir.clone(), move |result| {
+                    mailbox.send(Mail::LockScreen(result));
+                }));
+        }
+        if let Some(worker) = &self.lock_screen {
+            worker.show(wanted);
+        }
+    }
+
+    fn on_lock_screen(&mut self, result: Result<()>) {
+        self.lock_screen_problem = result.err().map(|e| {
+            log::write(&format!("lock screen not changed, {}", e.code()));
+            format!("The lock screen was not changed. {}", e.message())
+        });
+        ui::refresh();
     }
 
     fn add_screen(&mut self, monitor: Monitor, source: Source) {
@@ -655,6 +690,7 @@ impl App {
                     match mail {
                         Mail::Wallpaper(id, notice) => self.on_notice(id, notice),
                         Mail::Taskbar(result) => self.on_taskbar(result),
+                        Mail::LockScreen(result) => self.on_lock_screen(result),
                     }
                 }
             }
@@ -710,6 +746,8 @@ pub fn state() -> State {
         // The one the user is most likely looking at.
         let screen = app.screens.iter().find(|s| s.monitor.primary).or(app.screens.first());
         let mut problems = app.problems.clone();
+        let wallpaper = &mut problems[Topic::Wallpaper as usize];
+        *wallpaper = wallpaper.take().or(app.lock_screen_problem.clone());
         let taskbar = &mut problems[Topic::Taskbar as usize];
         if taskbar.is_none() && app.config.taskbar.style == TaskbarStyle::Glass {
             let failed = app.problems[Topic::Wallpaper as usize].is_some();

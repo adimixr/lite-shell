@@ -17,7 +17,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{HSTRING, Result};
 
-use super::canvas::{Align, Area, Canvas, Font, Palette, Picture, fade, rgb};
+pub use super::canvas::Picture;
+use super::canvas::{Align, Area, Canvas, Font, Palette, fade, rgb};
 use crate::config::{Config, NotchMode, TaskbarStyle};
 
 /// The picture that Windows itself shows.
@@ -41,17 +42,22 @@ pub fn windows_wallpaper() -> Option<PathBuf> {
 pub fn load(path: PathBuf, done: impl FnOnce(Option<Picture>) + Send + 'static) {
     std::thread::spawn(move || unsafe {
         let com = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
-        done(thumbnail(&path).or_else(|_| decode(&path)).ok());
+        done(still(&path, (640, 400)).ok());
         if com.is_ok() {
             CoUninitialize();
         }
     });
 }
 
-unsafe fn thumbnail(path: &Path) -> Result<Picture> {
+/// A picture of the file that is at least about this large, if the file is.
+pub fn still(path: &Path, size: (i32, i32)) -> Result<Picture> {
+    unsafe { thumbnail(path, size).or_else(|_| decode(path, size)) }
+}
+
+unsafe fn thumbnail(path: &Path, size: (i32, i32)) -> Result<Picture> {
     unsafe {
         let item: IShellItemImageFactory = SHCreateItemFromParsingName(&HSTRING::from(path), None)?;
-        let size = SIZE { cx: 640, cy: 400 };
+        let size = SIZE { cx: size.0, cy: size.1 };
         let bitmap = item.GetImage(size, SIIGBF_THUMBNAILONLY | SIIGBF_BIGGERSIZEOK)?;
         let result = read(bitmap);
         let _ = DeleteObject(bitmap.into());
@@ -61,7 +67,7 @@ unsafe fn thumbnail(path: &Path) -> Result<Picture> {
 
 /// For pictures that Explorer has no thumbnail for, such as the copy of the
 /// wallpaper that Windows keeps, which has no file extension.
-unsafe fn decode(path: &Path) -> Result<Picture> {
+unsafe fn decode(path: &Path, size: (i32, i32)) -> Result<Picture> {
     unsafe {
         let wic: IWICImagingFactory =
             CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?;
@@ -77,7 +83,7 @@ unsafe fn decode(path: &Path) -> Result<Picture> {
         if width == 0 || height == 0 {
             return Err(E_FAIL.into());
         }
-        let scale = (640.0 / width as f32).max(400.0 / height as f32).min(1.0);
+        let scale = (size.0 as f32 / width as f32).max(size.1 as f32 / height as f32).min(1.0);
         let fit = |v: u32| ((v as f32 * scale) as u32).clamp(1, 4096);
         let (width, height) = (fit(width), fit(height));
         let scaler = wic.CreateBitmapScaler()?;

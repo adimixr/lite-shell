@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- New: *Use on the lock screen too* on the Wallpaper page shows the wallpaper on the lock screen, as a still picture. It is off until you turn it on. Turning it off brings back the picture that was there before.
+
 ## 0.2.1
 
 - Fixed: the taskbar could stay transparent after two different versions had styled it at the same time.

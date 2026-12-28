@@ -8,7 +8,7 @@ Please do not open a public issue. Use **Report a vulnerability** on the reposit
 
 - It runs with your normal user rights and never asks for more.
 - It makes no network connections and collects nothing.
-- It writes to `%LOCALAPPDATA%\lite-shell` (settings, a log of at most about 256 KB, a copy of its DLL). It keeps a shortcut, `lite-shell.lnk`, in your own Start menu folder unless you turn off *Show in the Start menu*. Only if you turn on *Start with Windows*, it writes the value `lite-shell` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
+- It writes to `%LOCALAPPDATA%\lite-shell` (settings, a log of at most about 256 KB, a copy of its DLL). Only if you turn on *Use on the lock screen too*, it changes your lock screen picture, and keeps a copy of the new and the previous picture in the same folder. It keeps a shortcut, `lite-shell.lnk`, in your own Start menu folder unless you turn off *Show in the Start menu*. Only if you turn on *Start with Windows*, it writes the value `lite-shell` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
 - The log holds events and error codes, never file names or media titles.
 - Only if you turn on taskbar styling, it loads `taskbar_tap.dll` into your own `explorer.exe`.
 

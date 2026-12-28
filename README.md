@@ -30,7 +30,7 @@ gh attestation verify lite-shell-*-x64.zip --repo OWNER/REPO   # proves GitHub b
 
 Replace `OWNER/REPO` with the two names after `github.com/` in the address of this page.
 
-**To uninstall:** turn off *Start with Windows* and *Show in the Start menu* on the *General* page, choose *Exit lite-shell*, then delete the program folder and `%LOCALAPPDATA%\lite-shell`. If a file is still in use, sign out and in again first.
+**To uninstall:** turn off *Use on the lock screen too* on the *Wallpaper* page if you used it, and *Start with Windows* and *Show in the Start menu* on the *General* page, choose *Exit lite-shell*, then delete the program folder and `%LOCALAPPDATA%\lite-shell`. If a file is still in use, sign out and in again first.
 
 ## Use
 
@@ -38,7 +38,7 @@ Everything is set in the lite-shell window, and changes apply at once.
 
 | Page | What it does |
 | --- | --- |
-| Wallpaper | Choose, pause or remove a video, GIF or picture, and decide when it pauses by itself |
+| Wallpaper | Choose, pause or remove a video, GIF or picture, decide when it pauses by itself, and use it on the lock screen too (off until you choose) |
 | Taskbar | *Normal*, *Clear* or *Glass*, and how the glass looks. Glass needs a wallpaper set in lite-shell. |
 | Notch | *Off*, *Hide behind windows* (default), *Always visible*, or *Visible, clicks pass through*, and its shortcut |
 | General | *Start with Windows* (off until you choose), *Show in the Start menu* (on), and the settings file |
@@ -54,6 +54,7 @@ The settings are kept in `%LOCALAPPDATA%\lite-shell\config.toml`. If you edit th
 file = 'C:\Videos\sea.mp4'
 pause_when_covered = true
 pause_on_battery_saver = true
+lock_screen = false      # a still of the wallpaper on the lock screen
 
 [taskbar]
 style = "glass"          # normal, clear, glass
@@ -95,6 +96,7 @@ You should know that:
 
 - Glass is drawn into the wallpaper, so it shows the wallpaper and not the windows behind it. Over a window, the notch is solid.
 - A taskbar that hides automatically gets no glass.
+- The lock screen shows a still picture, because Windows does not let apps play a video there. The picture stays when you exit lite-shell. If you choose another one in the Windows settings, lite-shell leaves it alone until you change the wallpaper. On a PC managed by a company or school, a policy may decide what the lock screen shows.
 - The notch appears on the primary monitor only.
 - Looping videos show a gap of about two frames.
 - Playing a 1080p60 video takes roughly 150 to 230 MB, most of it in the graphics driver. Measured on one PC with integrated graphics; yours will differ. A 4K video takes about 400 to 550 MB, so prefer a video the size of your screen.

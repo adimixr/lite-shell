@@ -5,7 +5,7 @@
 //! only while it is open and takes everything it shows from [`app::state`].
 
 mod canvas;
-mod preview;
+pub mod preview;
 
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
@@ -57,6 +57,7 @@ const PAUSE: u16 = 204;
 const REMOVE: u16 = 205;
 const WHEN_COVERED: u16 = 206;
 const ON_SAVER: u16 = 207;
+const LOCK_SCREEN: u16 = 208;
 const TASKBAR: u16 = 300; // to 302
 const SLIDER: u16 = 310; // to 313
 const VALUE: u16 = 320; // to 323
@@ -81,7 +82,7 @@ const MODES: [NotchMode; 4] =
 
 /// Cards behind the controls of each page.
 const CARDS: [&[Area]; 4] = [
-    &[Area(X, 292.0, W, 112.0)],
+    &[Area(X, 292.0, W, 168.0)],
     &[Area(X, 72.0, W, 156.0), Area(X, 272.0, W, 176.0)],
     &[Area(X, 72.0, W, 208.0), Area(X, 292.0, W, 104.0)],
     &[Area(X, 72.0, W, 112.0), Area(X, 196.0, W, 60.0)],
@@ -434,6 +435,7 @@ impl Ui {
         }
         self.check(WHEN_COVERED, config.wallpaper.pause_when_covered);
         self.check(ON_SAVER, config.wallpaper.pause_on_battery_saver);
+        self.check(LOCK_SCREEN, config.wallpaper.lock_screen);
         for (i, style) in STYLES.iter().enumerate() {
             self.check(TASKBAR + i as u16, config.taskbar.style == *style);
         }
@@ -537,6 +539,10 @@ impl Ui {
             ON_SAVER => {
                 let on = self.is_checked(id);
                 app::change(|c| c.wallpaper.pause_on_battery_saver = on);
+            }
+            LOCK_SCREEN => {
+                let on = self.is_checked(id);
+                app::change(|c| c.wallpaper.lock_screen = on);
             }
             _ if (TASKBAR..TASKBAR + 3).contains(&id) => {
                 app::change(|c| c.taskbar.style = STYLES[(id - TASKBAR) as usize]);
@@ -868,6 +874,13 @@ fn create_items(parent: HWND, instance: HINSTANCE) -> Result<Vec<Item>> {
         Kind::Switch,
         row(350.0),
         "Pause on battery saver\nUntil Windows turns battery saver off again",
+    )?;
+    add(
+        page,
+        LOCK_SCREEN,
+        Kind::Switch,
+        row(406.0),
+        "Use on the lock screen too\nA still picture. Turning this off brings back the previous one.",
     )?;
 
     let page = Some(1);

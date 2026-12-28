@@ -4,14 +4,14 @@ version = 4
 
 [[package]]
 name = "engine-glass"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "windows",
 ]
 
 [[package]]
 name = "engine-notch"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "engine-glass",
  "window-watch",
@@ -21,7 +21,7 @@ dependencies = [
 
 [[package]]
 name = "engine-wallpaper"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "engine-glass",
  "windows",
@@ -51,7 +51,7 @@ dependencies = [
 
 [[package]]
 name = "lite-shell"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "engine-notch",
  "engine-wallpaper",
@@ -65,7 +65,7 @@ dependencies = [
 
 [[package]]
 name = "notch-check"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "engine-notch",
  "windows",
@@ -152,7 +152,7 @@ dependencies = [
 
 [[package]]
 name = "taskbar-tap"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "windows",
  "windows-core",
@@ -212,7 +212,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "wallpaper-check"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "engine-wallpaper",
  "windows",
@@ -220,7 +220,7 @@ dependencies = [
 
 [[package]]
 name = "window-watch"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "windows",
 ]

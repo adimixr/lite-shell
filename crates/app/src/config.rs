@@ -11,6 +11,7 @@ const HEADER: &str = "\
 # lite-shell settings. Changes apply when you next open or click the lite-shell window.
 #
 # wallpaper.file            full path to a picture, GIF or video, in 'single quotes'
+# wallpaper.lock_screen     true shows a still of it on the lock screen too
 # taskbar.style             \"normal\", \"clear\" or \"glass\" (glass needs a wallpaper)
 # glass.*                   0.0 to 1.0
 # notch.mode                \"off\", \"auto-hide\", \"slim\" or \"click-through\"
@@ -37,6 +38,7 @@ pub struct Wallpaper {
     /// Pause on a monitor while windows hide all of it.
     pub pause_when_covered: bool,
     pub pause_on_battery_saver: bool,
+    pub lock_screen: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -97,7 +99,12 @@ impl Default for General {
 
 impl Default for Wallpaper {
     fn default() -> Self {
-        Self { file: None, pause_when_covered: true, pause_on_battery_saver: true }
+        Self {
+            file: None,
+            pause_when_covered: true,
+            pause_on_battery_saver: true,
+            lock_screen: false,
+        }
     }
 }
 

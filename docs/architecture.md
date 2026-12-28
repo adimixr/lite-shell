@@ -31,6 +31,10 @@ It exists only while it is open, so it costs next to nothing the rest of the tim
 
 The window holds no settings of its own. A click calls a function in `app.rs`, which applies and saves the change and then tells the window to read everything again. The controls therefore show what is really set, whoever changed it.
 
+## Lock screen
+
+`lockscreen.rs` in the `app` crate sets a still through `Windows.System.UserProfile.LockScreen`, on its own thread because Windows can take a moment. Windows keeps the picture when the app ends, so lite-shell has to remember what was there before: `lock-screen.txt` in the data folder names the wallpaper in use and the previous file, and `lock-screen-before.png` holds the previous picture in case that file is gone. The record is written before the change, so that it can be undone after a crash. If the lock screen no longer shows our picture, someone chose another one, and switching off leaves it alone.
+
 ## Wallpaper
 
 Since Windows 11 24H2, `Progman` has the style `WS_EX_NOREDIRECTIONBITMAP` and holds the icons (`SHELLDLL_DefView`) and Windows' own wallpaper (`WorkerW`) as children. Our window is a layered child of `Progman`, placed directly below the icons. The older method of using a separate top-level `WorkerW` does not fit this layout, and lite-shell does not support it.

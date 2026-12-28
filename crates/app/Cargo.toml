@@ -24,6 +24,9 @@ winresource = "0.1"
 [dependencies.windows]
 workspace = true
 features = [
+    "Foundation",
+    "Storage_Streams",
+    "System_UserProfile",
     "Win32_Foundation",
     "Win32_Graphics_Direct2D_Common",
     "Win32_Graphics_Direct3D",

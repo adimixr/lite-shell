@@ -7,6 +7,7 @@ mod autostart;
 mod conditions;
 mod config;
 mod dialog;
+mod lockscreen;
 mod log;
 mod monitors;
 mod shortcut;
