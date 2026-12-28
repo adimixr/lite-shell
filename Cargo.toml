@@ -1,0 +1,51 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/app",
+    "crates/engine-glass",
+    "crates/engine-notch",
+    "crates/engine-wallpaper",
+    "crates/taskbar-tap",
+    "crates/window-watch",
+    "tools/notch-check",
+    "tools/wallpaper-check",
+]
+
+# Everything except taskbar-tap, which needs --profile release-tap.
+default-members = [
+    "crates/app",
+    "crates/engine-glass",
+    "crates/engine-notch",
+    "crates/engine-wallpaper",
+    "crates/window-watch",
+    "tools/notch-check",
+    "tools/wallpaper-check",
+]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+windows = "0.101"
+windows-core = "0.101"
+windows-future = "0.101"
+windows-numerics = "0.101"
+window-watch = { path = "crates/window-watch" }
+engine-glass = { path = "crates/engine-glass" }
+engine-notch = { path = "crates/engine-notch" }
+engine-wallpaper = { path = "crates/engine-wallpaper" }
+
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = "line-tables-only"
+
+# TaskbarTap.dll runs inside explorer.exe, so a panic must never abort it.
+[profile.release-tap]
+inherits = "release"
+panic = "unwind"

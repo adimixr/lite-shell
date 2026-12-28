@@ -1,0 +1,12 @@
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = [
+    # No separate Visual C++ runtime to install.
+    "-Ctarget-feature=+crt-static",
+    # Control Flow Guard and hardware shadow stacks.
+    "-Ccontrol-flow-guard=yes",
+    "-Clink-arg=/CETCOMPAT",
+    # Load DLLs only from System32, never from the program's folder.
+    "-Clink-arg=/DEPENDENTLOADFLAG:0x800",
+    # Store only the name of the symbol file, not the path of whoever built it.
+    "-Clink-arg=/PDBALTPATH:%_PDB%",
+]
