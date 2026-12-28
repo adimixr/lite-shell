@@ -37,7 +37,7 @@ Since Windows 11 24H2, `Progman` has the style `WS_EX_NOREDIRECTIONBITMAP` and h
 
 When Explorer restarts, it destroys the window and broadcasts `TaskbarCreated`. The app then creates a new window and hands it to the running render thread, so playback continues where it was.
 
-Videos go through `IMFSourceReader` and the Direct3D 11 video processor, without copying frames through main memory. `IMFMediaEngine` would be simpler but kept over 100 MB after a pause. After 30 seconds paused, the decoder is closed and only the last frame is kept. GIFs are decoded one frame at a time, because all frames together could take gigabytes.
+Videos go through `IMFSourceReader` and the Direct3D 11 video processor, without copying frames through main memory. `IMFMediaEngine` would be simpler but kept over 100 MB after a pause. After 30 seconds paused, or before another wallpaper opens, the decoder is closed and only the last frame is kept. Graphics drivers return the memory of a decoder only with the device it belongs to, so the device is replaced too. The new one draws into a second surface of the same window before the old one goes, so nothing flickers. GIFs are decoded one frame at a time, because all frames together could take gigabytes.
 
 If the graphics driver is reset, everything is created again and the video continues.
 

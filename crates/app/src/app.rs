@@ -218,6 +218,9 @@ pub fn run(data_dir: PathBuf, show_window: bool) -> Result<()> {
         if autostart::is_enabled() {
             let _ = autostart::set(true); // may have been written by an older version
         }
+        if app.problems[Topic::General as usize].is_none() {
+            app.apply_start_menu();
+        }
         app.apply_all();
         APP.set(Some(app));
         // Reports the current state at once, so the app must exist by now.
@@ -296,8 +299,22 @@ impl App {
             Ok(config) => {
                 self.set_problem(Topic::General, None);
                 self.use_config(config);
+                self.apply_start_menu();
             }
             Err(e) => self.set_problem(Topic::General, Some(e)),
+        }
+    }
+
+    /// Also corrects the entry after the program has been moved.
+    fn apply_start_menu(&mut self) {
+        let wanted = self.config.general.start_menu;
+        if wanted == shortcut::exists() {
+            return;
+        }
+        if let Err(e) = shortcut::set(wanted) {
+            log::write(&format!("Start menu not changed, {}", e.code()));
+            let text = format!("The Start menu was not changed. {}", e.message());
+            self.set_problem(Topic::General, Some(text));
         }
     }
 
@@ -749,10 +766,11 @@ pub fn set_autostart(on: bool) {
 }
 
 pub fn set_shortcut(on: bool) {
-    let result = shortcut::set(on);
     with_app(|app| {
-        let text = result.err().map(|e| format!("The Start menu was not changed. {}", e.message()));
-        app.set_problem(Topic::General, text);
+        app.change(|config| config.general.start_menu = on);
+        if app.config.general.start_menu == on {
+            app.apply_start_menu();
+        }
     });
 }
 

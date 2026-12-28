@@ -4,7 +4,8 @@ use windows::Win32::System::Registry::*;
 use windows::core::{PCWSTR, Result, w};
 
 const KEY: PCWSTR = w!(r"Software\Microsoft\Windows\CurrentVersion\Run");
-const NAME: PCWSTR = w!("lite-shell");
+const NAME: PCWSTR =
+    if cfg!(feature = "test-instance") { w!("lite-shell-test") } else { w!("lite-shell") };
 
 /// Quoted, so a space in the path cannot start a different program.
 fn program() -> Option<String> {

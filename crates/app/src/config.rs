@@ -15,6 +15,7 @@ const HEADER: &str = "\
 # glass.*                   0.0 to 1.0
 # notch.mode                \"off\", \"auto-hide\", \"slim\" or \"click-through\"
 # notch.hotkey              a letter or digit, used with Ctrl+Alt
+# general.start_menu        true keeps an entry in the Start menu
 
 ";
 
@@ -25,6 +26,7 @@ pub struct Config {
     pub taskbar: Taskbar,
     pub glass: Glass,
     pub notch: Notch,
+    pub general: General,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -77,6 +79,20 @@ pub enum NotchMode {
     AutoHide,
     Slim,
     ClickThrough,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct General {
+    /// On at first: with the window closed, nothing else shows how to get it
+    /// back.
+    pub start_menu: bool,
+}
+
+impl Default for General {
+    fn default() -> Self {
+        Self { start_menu: true }
+    }
 }
 
 impl Default for Wallpaper {
@@ -201,6 +217,7 @@ mod tests {
         let config = Config::parse("\u{feff}[notch]\nhotkey = \"n\"").unwrap();
         assert_eq!(config.hotkey(), 'N' as u32);
         assert_eq!(config.glass, Glass::default());
+        assert!(config.general.start_menu);
     }
 
     #[test]

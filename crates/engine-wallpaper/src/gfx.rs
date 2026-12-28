@@ -75,6 +75,37 @@ impl Gfx {
         Ok(texture)
     }
 
+    /// The BGRA values of a texture of this size.
+    pub fn download(&self, texture: &ID3D11Texture2D, size: (u32, u32)) -> Result<Vec<u8>> {
+        let desc = D3D11_TEXTURE2D_DESC {
+            Width: size.0,
+            Height: size.1,
+            MipLevels: 1,
+            ArraySize: 1,
+            Format: DXGI_FORMAT_B8G8R8A8_UNORM,
+            SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
+            Usage: D3D11_USAGE_STAGING,
+            CPUAccessFlags: D3D11_CPU_ACCESS_READ.0 as u32,
+            ..Default::default()
+        };
+        let row = size.0 as usize * 4;
+        let mut pixels = Vec::with_capacity(row * size.1 as usize);
+        unsafe {
+            let mut copy = None;
+            self.device.CreateTexture2D(&desc, None, Some(&mut copy))?;
+            let copy = copy.unwrap();
+            self.context.CopyResource(&copy, texture);
+            let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
+            self.context.Map(&copy, 0, D3D11_MAP_READ, 0, Some(&mut mapped))?;
+            for y in 0..size.1 as usize {
+                let start = mapped.pData.cast::<u8>().add(y * mapped.RowPitch as usize);
+                pixels.extend_from_slice(std::slice::from_raw_parts(start, row));
+            }
+            self.context.Unmap(&copy, 0);
+        }
+        Ok(pixels)
+    }
+
     /// `size` must be the size of the texture, and `pixels` hold that many
     /// BGRA values.
     pub fn update(&self, texture: &ID3D11Texture2D, size: (u32, u32), pixels: &[u8]) {
@@ -89,6 +120,9 @@ impl Gfx {
 /// Everything tied to one window. Rebuilt when Explorer restarts.
 pub struct Surface {
     pub size: (u32, u32),
+    /// A window has room for two surfaces, one in front of the other. This
+    /// lets a new one take over without a gap.
+    pub in_front: bool,
     swap_chain: IDXGISwapChain1,
     // Dropping these detaches the content from the window.
     _target: IDCompositionTarget,
@@ -96,7 +130,7 @@ pub struct Surface {
 }
 
 impl Surface {
-    pub fn new(gfx: &Gfx, target: Target) -> Result<Self> {
+    pub fn new(gfx: &Gfx, target: Target, in_front: bool) -> Result<Self> {
         unsafe {
             let factory: IDXGIFactory2 =
                 gfx.device.cast::<IDXGIDevice>()?.GetAdapter()?.GetParent()?;
@@ -112,13 +146,14 @@ impl Surface {
                 ..Default::default()
             };
             let swap_chain = factory.CreateSwapChainForComposition(&gfx.device, &desc, None)?;
-            let dcomp_target = gfx.composition.CreateTargetForHwnd(HWND(target.hwnd as _), true)?;
+            let dcomp_target =
+                gfx.composition.CreateTargetForHwnd(HWND(target.hwnd as _), in_front)?;
             let visual = gfx.composition.CreateVisual()?;
             visual.SetContent(&swap_chain)?;
             dcomp_target.SetRoot(&visual)?;
             gfx.composition.Commit()?;
             let size = (target.width, target.height);
-            Ok(Self { size, swap_chain, _target: dcomp_target, _visual: visual })
+            Ok(Self { size, in_front, swap_chain, _target: dcomp_target, _visual: visual })
         }
     }
 

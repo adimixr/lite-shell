@@ -168,24 +168,62 @@ impl<'a> Renderer<'a> {
         }
     }
 
-    /// Keeps the last frame, so that glass can still be redrawn over it.
     fn release_decoder(&mut self) -> Result<()> {
-        let (Some(Picture::Video(player)), Some(surface)) = (&self.picture, &self.surface) else {
-            return Ok(());
+        if self.close_video()? {
+            self.released = true;
+            (self.notify)(Notice::DecoderReleased);
+        }
+        Ok(())
+    }
+
+    /// Replaces a video with its last frame, so that glass can still be
+    /// redrawn over it. Returns false if no video is open.
+    ///
+    /// The driver returns the memory of a decoder, hundreds of megabytes for a
+    /// 4K video, only together with the device. So that is replaced as well.
+    fn close_video(&mut self) -> Result<bool> {
+        let (Some(Picture::Video(player)), Some(surface), Some(target)) =
+            (&self.picture, &self.surface, self.target)
+        else {
+            return Ok(false);
         };
         self.position = player.position();
-        self.released = true;
-        let last = self.gfx.texture(surface.size)?;
+        let size = surface.size;
+        let last = self.gfx.texture(size)?;
         player.redraw(&last)?;
+        let pixels = self.gfx.download(&last, size)?;
+        let replacement = Gfx::new().and_then(|gfx| {
+            let last = gfx.upload(size, &pixels)?;
+            let surface = Surface::new(&gfx, target, !surface.in_front)?;
+            Ok((gfx, last, surface))
+        });
+        let Ok((gfx, last, surface)) = replacement else {
+            // Not worth failing for: only the memory stays in use.
+            self.picture = Some(Picture::Still(last));
+            self.gfx.release_memory();
+            return Ok(true);
+        };
         self.picture = Some(Picture::Still(last));
+        self.glass = None;
+        let old_surface = self.surface.replace(surface);
+        let old_gfx = std::mem::replace(&mut self.gfx, gfx);
+        self.show()?;
+        // The new surface must be on screen before the old one goes.
+        for _ in 0..2 {
+            unsafe { DCompositionWaitForCompositorClock(None, 100) };
+        }
+        drop(old_surface);
+        old_gfx.release_memory();
+        drop(old_gfx);
         self.gfx.release_memory();
-        (self.notify)(Notice::DecoderReleased);
-        Ok(())
+        Ok(true)
     }
 
     fn handle(&mut self, command: Command) -> Result<()> {
         match command {
             Command::SetSource(source) => {
+                // Two decoders at once would need twice the memory.
+                self.close_video()?;
                 self.source = source;
                 self.position = 0;
                 self.open()
@@ -225,7 +263,7 @@ impl<'a> Renderer<'a> {
                     .is_none_or(|t| (t.width, t.height) != (target.width, target.height));
                 self.target = Some(target);
                 self.surface = None;
-                self.surface = match Surface::new(&self.gfx, target) {
+                self.surface = match Surface::new(&self.gfx, target, true) {
                     Err(e) if self.gfx.is_lost(&e) => return Err(e),
                     // Explorer has gone again. A new target will follow.
                     result => result.ok(),
@@ -246,7 +284,10 @@ impl<'a> Renderer<'a> {
 
     /// Opens the source. If that fails, the previous picture stays.
     fn open(&mut self) -> Result<()> {
-        let Some(size) = self.surface.as_ref().map(|s| s.size) else { return Ok(()) };
+        let Some(size) = self.surface.as_ref().map(|s| s.size) else {
+            self.picture = None; // opened once there is a window again
+            return Ok(());
+        };
         let opened = match &self.source {
             Source::Color(color) => Ok(Picture::Color(*color)),
             Source::File(path) => Picture::open(&self.gfx, size, path, self.position),
@@ -368,7 +409,7 @@ impl<'a> Renderer<'a> {
         self.gfx = gfx;
         if let Some(target) = self.target {
             // Fails if Explorer went away too; `reattach` then sends a new one.
-            self.surface = Surface::new(&self.gfx, target).ok();
+            self.surface = Surface::new(&self.gfx, target, true).ok();
         }
         self.open()
     }

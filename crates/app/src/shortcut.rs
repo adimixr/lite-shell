@@ -10,7 +10,11 @@ use windows::Win32::UI::Shell::{FOLDERID_Programs, IShellLinkW, ShellLink};
 use windows::core::{HSTRING, Interface, Result, w};
 
 fn file() -> Result<PathBuf> {
-    Ok(crate::known_folder(&FOLDERID_Programs)?.join("lite-shell.lnk"))
+    Ok(crate::known_folder(&FOLDERID_Programs)?.join(if cfg!(feature = "test-instance") {
+        "lite-shell-test.lnk"
+    } else {
+        "lite-shell.lnk"
+    }))
 }
 
 fn program() -> Result<PathBuf> {

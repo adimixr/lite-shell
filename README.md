@@ -19,7 +19,7 @@ No account, no network access, no telemetry, no administrator rights.
 
 1. Download the zip from the Releases page and extract it to a folder you want to keep, such as `%LOCALAPPDATA%\Programs\lite-shell`.
 2. Keep `lite-shell.exe` and `taskbar_tap.dll` together.
-3. Run `lite-shell.exe`. Its window opens.
+3. Run `lite-shell.exe`. Its window opens, and it adds itself to your Start menu. If you move the folder later, run it once from the new place.
 
 Windows SmartScreen may warn you because the program is not signed. You can check that a download is genuine:
 
@@ -41,9 +41,9 @@ Everything is set in the lite-shell window, and changes apply at once.
 | Wallpaper | Choose, pause or remove a video, GIF or picture, and decide when it pauses by itself |
 | Taskbar | *Normal*, *Clear* or *Glass*, and how the glass looks. Glass needs a wallpaper set in lite-shell. |
 | Notch | *Off*, *Hide behind windows* (default), *Always visible*, or *Visible, clicks pass through*, and its shortcut |
-| General | *Start with Windows* and *Show in the Start menu*, both off until you choose, and the settings file |
+| General | *Start with Windows* (off until you choose), *Show in the Start menu* (on), and the settings file |
 
-**Closing the window leaves lite-shell running.** Start it again to bring the window back. *Exit lite-shell* stops it and restores your normal wallpaper and taskbar.
+**Closing the window leaves lite-shell running.** To bring it back, press the Windows key and type `lite`. You can also pin lite-shell to the taskbar while its window is open. *Exit lite-shell* stops it and restores your normal wallpaper and taskbar.
 
 Press **Ctrl+Alt+M** to bring up the notch while it is hidden. You can change the letter on the *Notch* page.
 
@@ -68,6 +68,9 @@ refraction = 0.5
 mode = "auto-hide"       # off, auto-hide, slim, click-through
 hotkey = "M"             # with Ctrl+Alt
 hide_after_pause_seconds = 30
+
+[general]
+start_menu = true        # keep an entry in the Start menu
 ```
 
 For scripts: `lite-shell --background` starts it without the window, `--reload` reads the settings again, and `--quit` ends it.
@@ -93,7 +96,7 @@ You should know that:
 - A taskbar that hides automatically gets no glass.
 - The notch appears on the primary monitor only.
 - Looping videos show a gap of about two frames.
-- Playing a 1080p60 video takes roughly 150 to 230 MB, most of it in the graphics driver. Measured on one PC with integrated graphics; yours will differ.
+- Playing a 1080p60 video takes roughly 150 to 230 MB, most of it in the graphics driver. Measured on one PC with integrated graphics; yours will differ. A 4K video takes about 400 to 550 MB, so prefer a video the size of your screen.
 
 ## Build
 
