@@ -25,10 +25,8 @@ Windows SmartScreen may warn you because the program is not signed. You can chec
 
 ```powershell
 (Get-FileHash lite-shell-*-x64.zip).Hash              # compare with the .sha256 file
-gh attestation verify lite-shell-*-x64.zip --repo OWNER/REPO   # proves GitHub built it from this source
+gh attestation verify lite-shell-*-x64.zip --repo adimixr/lite-shell   # proves GitHub built it from this source
 ```
-
-Replace `OWNER/REPO` with the two names after `github.com/` in the address of this page.
 
 **To uninstall:** turn off *Use on the lock screen too* on the *Wallpaper* page if you used it, and *Start with Windows* and *Show in the Start menu* on the *General* page, choose *Exit lite-shell*, then delete the program folder and `%LOCALAPPDATA%\lite-shell`. If a file is still in use, sign out and in again first.
 
